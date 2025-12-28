@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rock Paper Scissors - SmolLM2 Learning Demo</title>
+  <style>
+    :root {
+      --berkeley-blue: #003262;
+      --california-gold: #FDB515;
+      --blue-accent: #3B7EA1;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+      background: linear-gradient(135deg, var(--berkeley-blue) 0%, var(--blue-accent) 100%);
+    }
+    .container {
+      flex: 1;
+      min-width: 0;
+      padding: 40px;
+      text-align: center;
+      width: 100%;
+      max-width: 900px;
+      background: #ffffff;
+      border-radius: 10px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+    h1 {
+      color: #333;
+      margin-bottom: 6px;
+    }
+    .subtitle {
+      color: #666;
+      margin-bottom: 30px;
+      font-size: 14px;
+    }
+    .mode-selector {
+      margin: 20px 0;
+      padding: 20px;
+      background: #f5f5f5;
+      border-radius: 8px;
+    }
+    .mode-buttons {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin: 15px 0;
+      flex-wrap: wrap;
+    }
+    .mode-btn {
+      padding: 10px 20px;
+      border: 2px solid var(--berkeley-blue);
+      background: white;
+      color: var(--berkeley-blue);
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.3s;
+    }
+    .mode-btn.active {
+      background: var(--berkeley-blue);
+      color: white;
+    }
+    .mode-btn:hover {
+      transform: scale(1.05);
+    }
+    .mode-description {
+      font-size: 12px;
+      color: #666;
+      margin-top: 10px;
+    }
+    .game-section {
+      margin: 30px 0;
+    }
+    .choices {
+      display: flex;
+      justify-content: space-around;
+      gap: 20px;
+      margin: 30px 0;
+      flex-wrap: wrap;
+    }
+    button.choice-btn {
+      padding: 15px 30px;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      background: var(--berkeley-blue);
+      color: white;
+      font-weight: bold;
+    }
+    button.choice-btn:hover {
+      background: var(--blue-accent);
+      transform: scale(1.05);
+    }
+    button.choice-btn:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      transform: scale(1);
+    }
+    .result {
+      margin-top: 30px;
+      padding: 20px;
+      border-radius: 8px;
+      font-size: 18px;
+      font-weight: bold;
+    }
+    .result.user-win {
+      background: rgba(253, 181, 21, 0.12);
+      color: var(--berkeley-blue);
+      border: 1px solid var(--california-gold);
+      box-shadow: 0 0 12px rgba(253, 181, 21, 0.45);
+    }
+    .result.ai-win   { background: #f8d7da; color: #721c24; }
+    .result.tie      { background: #fff3cd; color: #856404; }
+
+    .choices-display {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      margin: 30px 0;
+      padding: 30px;
+      background: #ffffff;
+      border: 1px solid #e5e5e5;
+      border-radius: 12px;
+      min-height: 200px;
+    }
+    .player {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 15px;
+    }
+    .win-badge {
+      height: 32px;
+      font-size: 28px;
+      line-height: 32px;
+      color: var(--california-gold);
+      text-shadow: 0 0 8px rgba(253, 181, 21, 0.6);
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .win-badge.show { opacity: 1; transform: translateY(0); animation: star-pop 300ms ease; }
+    @keyframes star-pop {
+      0% { transform: translateY(-6px) scale(0.8); text-shadow: 0 0 0 rgba(253,181,21,0); }
+      60% { transform: translateY(0) scale(1.15); text-shadow: 0 0 10px rgba(253,181,21,0.7); }
+      100% { transform: translateY(0) scale(1); text-shadow: 0 0 6px rgba(253,181,21,0.6); }
+    }
+    .player-name {
+      font-size: 14px;
+      font-weight: bold;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .hand {
+      font-size: 120px;
+      transition: transform 0.3s ease;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.2));
+    }
+    .hand.animate { animation: shake 0.6s ease-in-out; }
+    @keyframes shake {
+      0%, 100% { transform: rotateZ(0deg) scale(1); }
+      25% { transform: rotateZ(-5deg) scale(1.05); }
+      50% { transform: rotateZ(5deg) scale(1.1); }
+      75% { transform: rotateZ(-5deg) scale(1.05); }
+    }
+    .vs-text {
+      font-size: 24px;
+      font-weight: bold;
+      color: var(--california-gold);
+      text-align: center;
+      padding: 0 20px;
+    }
+    .loading {
+      display: none;
+      color: var(--blue-accent);
+      font-weight: bold;
+      margin: 20px 0;
+    }
+    .stats {
+      margin-top: 30px;
+      padding: 15px;
+      background: #f0f0f0;
+      border-radius: 8px;
+    }
+    /* Scoreboard styles */
+    .scoreboard {
+      margin-top: 20px;
+      padding: 16px 20px;
+      background: linear-gradient(135deg, var(--berkeley-blue) 0%, #0a4a6b 100%);
+      border: 3px solid var(--california-gold);
+      border-radius: 12px;
+      color: #fff;
+      position: sticky;
+      top: 12px;
+      z-index: 5;
+    }
+    .scoreboard .sb-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+    }
+    .scoreboard .sb-item {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 12px 10px;
+      border: 1px solid rgba(253, 181, 21, 0.5);
+    }
+    .scoreboard .sb-label {
+      font-size: 12px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--california-gold);
+    }
+    .scoreboard .sb-value {
+      font-size: 28px;
+      font-weight: 800;
+      margin-top: 6px;
+    }
+    .scoreboard .sb-games {
+      margin-top: 12px;
+      font-size: 14px;
+      color: var(--california-gold);
+    }
+    .data-upload {
+      margin: 30px 0;
+      padding: 20px;
+      background: rgba(253, 181, 21, 0.12);
+      border-radius: 8px;
+      border: 2px dashed var(--california-gold);
+    }
+    .file-input { display: none; }
+    .upload-btn {
+      padding: 10px 20px;
+      background: var(--california-gold);
+      color: var(--berkeley-blue);
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .upload-btn:hover { background: #E3A80F; }
+    .upload-status { margin-top: 10px; font-size: 12px; color: var(--blue-accent); }
+    .current-mode { font-size: 14px; color: var(--blue-accent); font-weight: bold; margin-top: 10px; }
+
+    /* Chat styles */
+    .chat-container {
+      margin-top: 20px;
+      background: #fafafa;
+      border: 1px solid #e5e5e5;
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .chat-messages {
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      height: 180px;
+      overflow-y: auto;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .message { padding: 8px 10px; margin: 6px 0; border-radius: 8px; }
+    .message.user { background: rgba(59, 126, 161, 0.12); color: #0a4a6b; }
+    .message.assistant { background: rgba(253, 181, 21, 0.12); color: var(--berkeley-blue); border: 1px solid rgba(253, 181, 21, 0.4); }
+    .chat-controls { display: flex; gap: 10px; }
+    .chat-input { flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 6px; }
+    .chat-tuning { display: flex; gap: 16px; margin-top: 8px; align-items: center; flex-wrap: wrap; }
+    .tuning-item { display: flex; align-items: center; gap: 8px; }
+    .chat-toggle { display:flex; align-items:center; gap:8px; }
+    .system-prompt-section { margin-top:12px; padding:12px; background:#f0f0f0; border-radius:6px; }
+    .system-prompt-section textarea { width:100%; min-height:80px; padding:8px; border:1px solid #ccc; border-radius:4px; font-family:monospace; font-size:12px; }
+    .system-prompt-section button { margin-top:8px; }
+    /* Side-by-side play and chat */
+    .play-row { display: flex; gap: 20px; align-items: flex-start; }
+    .play-left { flex: 1; min-width: 0; }
+    .play-right { flex: 0 0 360px; }
+    @media (max-width: 900px) {
+      .play-row { flex-direction: column; }
+      .play-right { flex: 1 1 auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+      <h1>🎮 Rock Paper Scissors Learning Demo</h1>
+
+      <div class="scoreboard">
+      <div class="sb-row">
+        <div class="sb-item">
+          <div class="sb-label">Wins</div>
+          <div class="sb-value" id="wins-count">0</div>
+        </div>
+        <div class="sb-item">
+          <div class="sb-label">Losses</div>
+          <div class="sb-value" id="losses-count">0</div>
+        </div>
+        <div class="sb-item">
+          <div class="sb-label">Ties</div>
+          <div class="sb-value" id="ties-count">0</div>
+        </div>
+      </div>
+      <div class="sb-games">Games: <span id="games-count">0</span></div>
+    </div>
+
+    <div class="play-row">
+      <div class="play-left">
+        <div class="choices-display" id="choices-display">
+          <div class="player">
+            <div class="win-badge" id="user-win-badge"></div>
+            <div class="player-name">👤 You</div>
+            <div class="hand animate" id="user-emoji">✌️</div>
+          </div>
+          <div class="vs-text">VS</div>
+          <div class="player">
+            <div class="win-badge" id="ai-win-badge"></div>
+            <div class="player-name">🤖 AI</div>
+            <div class="hand animate" id="ai-emoji">✌️</div>
+          </div>
+        </div>
+
+        <div class="game-section">
+          <h2>Make Your Choice:</h2>
+          <div class="choices">
+            <button class="choice-btn" onclick="play('rock')">✊ Rock</button>
+            <button class="choice-btn" onclick="play('paper')">✋ Paper</button>
+            <button class="choice-btn" onclick="play('scissors')">✌️ Scissors</button>
+          </div>
+        </div>
+
+        <div class="loading" id="loading">Thinking...</div>
+
+        <div id="result-container"></div>
+      </div>
+      <div class="play-right">
+        <!-- Chat Section (moved next to hands/choices) -->
+        <div class="chat-container">
+          <h3 style="margin:8px 0;color:var(--berkeley-blue)">Chat with the Coach</h3>
+          <div id="chat-messages" class="chat-messages"></div>
+          <div class="chat-controls">
+            <input id="chat-input" class="chat-input" type="text" placeholder="Ask for strategy, analysis, or guidance..." />
+            <button class="upload-btn" onclick="sendChat()">Send</button>
+          </div>
+          <div class="chat-tuning">
+            <div class="tuning-item">
+              <label for="temp">Temperature</label>
+              <input id="temp" type="range" min="0" max="1" step="0.05" value="0.7" />
+              <span id="temp-val">0.7</span>
+            </div>
+            <div class="tuning-item">
+              <label for="max-tokens">Max Tokens</label>
+              <input id="max-tokens" type="number" min="16" max="512" value="128" />
+            </div>
+            <div class="tuning-item">
+              <label for="top-k">Top-k</label>
+              <input id="top-k" type="number" min="0" max="100" value="50" />
+            </div>
+            <div class="tuning-item">
+              <label for="preset">Few-shot</label>
+              <select id="preset">
+                <option value="">None</option>
+                <option value="coach">Coach</option>
+                <option value="explain">Explain</option>
+                <option value="pattern">Pattern</option>
+              </select>
+            </div>
+            <div class="tuning-item" style="flex:1;">
+              <label for="stop">Stop sequences</label>
+              <input id="stop" type="text" placeholder="e.g., \nUser:, STOP" />
+            </div>
+            <div class="chat-toggle">
+              <input id="streaming" type="checkbox" />
+              <label for="streaming">Stream reply</label>
+            </div>
+          </div>
+          <div class="system-prompt-section">
+            <label for="system-input" style="font-weight:bold;color:var(--berkeley-blue);">System Prompt:</label>
+            <textarea id="system-input" placeholder="Edit the assistant's role and behavior. Keep responses concise (2-3 sentences)."></textarea>
+            <button class="upload-btn" onclick="saveSystemPrompt()">Save Prompt</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mode-selector">
+      <h3>AI Mode:</h3>
+      <div class="mode-buttons">
+        <button class="mode-btn active" data-mode="random" onclick="setMode('random')">🎲 Random</button>
+        <button class="mode-btn" data-mode="mimic" onclick="setMode('mimic')" disabled style="opacity:0.5;cursor:not-allowed;">🔄 Mimic</button>
+        <button class="mode-btn" data-mode="pattern" onclick="document.getElementById('file-input').click()">🧠 Pattern</button>
+      </div>
+      <div class="mode-description" id="mode-desc">AI chooses randomly. No learning yet.</div>
+      <div class="current-mode" id="current-mode"></div>
+      <!-- Hidden file input and status for Pattern uploads -->
+      <input type="file" id="file-input" class="file-input" accept=".json" onchange="uploadData(event)" style="display:none;" />
+      <div class="upload-status" id="upload-status"></div>
+    </div>
+
+    
+
+  <script>
+    let stats = { games: 0, wins: 0, losses: 0, ties: 0 };
+    let currentMode = 'random';
+
+    const emojiMap = { rock: '✊', paper: '✋', scissors: '✌️' };
+
+    const modeDescriptions = {
+      random: '🎲 AI chooses randomly. This is baseline—no learning yet.',
+      mimic: '🔄 AI mimics your last move! Watch it repeat what you just played.',
+      pattern: '🧠 AI analyzes your patterns from game history and tries to predict your next move.'
+    };
+
+    async function setMode(mode) {
+      try {
+        const response = await fetch('/api/set-mode', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode })
+        });
+        await response.json();
+        currentMode = mode;
+
+        // Update buttons
+        document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+        const activeBtn = document.querySelector(`.mode-btn[data-mode="${mode}"]`);
+        if (activeBtn) activeBtn.classList.add('active');
+
+        // Update description
+        document.getElementById('mode-desc').textContent = modeDescriptions[mode];
+        document.getElementById('current-mode').textContent = `Current: ${mode.toUpperCase()}`;
+
+        // Clear result
+        document.getElementById('result-container').innerHTML = '';
+        document.getElementById('choices-display').style.display = 'none';
+      } catch (error) {
+        alert('Error setting mode: ' + error.message);
+      }
+    }
+
+    async function play(choice) {
+      const resultContainer = document.getElementById('result-container');
+      const choicesDisplay = document.getElementById('choices-display');
+      const userHand = document.getElementById('user-emoji');
+      const aiHand = document.getElementById('ai-emoji');
+
+      resultContainer.innerHTML = '';
+      choicesDisplay.style.display = 'none';
+
+      try {
+        const response = await fetch('/api/play', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user_choice: choice })
+        });
+        const data = await response.json();
+
+        // Show hands with animation
+        userHand.textContent = emojiMap[data.user_choice];
+        aiHand.textContent = emojiMap[data.ai_choice];
+        userHand.classList.remove('animate');
+        aiHand.classList.remove('animate');
+        setTimeout(() => {
+          userHand.classList.add('animate');
+          aiHand.classList.add('animate');
+        }, 10);
+        choicesDisplay.style.display = 'flex';
+
+        // Show badges after animation
+        setTimeout(() => {
+          const userBadge = document.getElementById('user-win-badge');
+          const aiBadge = document.getElementById('ai-win-badge');
+          userBadge.textContent = '';
+          aiBadge.textContent = '';
+          userBadge.classList.remove('show');
+          aiBadge.classList.remove('show');
+
+          if (data.result === 'user') {
+            userBadge.textContent = '✨';
+            userBadge.classList.add('show');
+            stats.wins++;
+          } else if (data.result === 'ai') {
+            aiBadge.textContent = '✨';
+            aiBadge.classList.add('show');
+            stats.losses++;
+          } else {
+            stats.ties++;
+          }
+          stats.games++;
+          resultContainer.innerHTML = '';
+          updateStats();
+          
+          // Only taunt if this is a new game (not repeating the same result)
+          const currentGameKey = `${data.user_choice}-${data.ai_choice}-${data.result}`;
+          if (lastGameKey !== currentGameKey) {
+            lastGameKey = currentGameKey;
+            tauntLLMAfterRound(data.user_choice, data.ai_choice, data.result);
+          }
+        }, 600);
+      } catch (error) {
+        resultContainer.innerHTML = `<div class="result ai-win">Error: ${error.message}</div>`;
+      }
+    }
+
+    async function uploadData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const formData = new FormData();
+      formData.append('file', file);
+      try {
+        const response = await fetch('/api/upload-data', { method: 'POST', body: formData });
+        const data = await response.json();
+        if (response.ok) {
+          document.getElementById('upload-status').textContent = `✅ ${data.message}`;
+          // Auto-switch to pattern mode
+          setTimeout(() => { setMode('pattern'); }, 300);
+        } else {
+          document.getElementById('upload-status').textContent = `❌ Error: ${data.error}`;
+        }
+      } catch (error) {
+        document.getElementById('upload-status').textContent = `❌ Error: ${error.message}`;
+      }
+    }
+
+    function updateStats() {
+      document.getElementById('games-count').textContent = stats.games;
+      document.getElementById('wins-count').textContent = stats.wins;
+      document.getElementById('losses-count').textContent = stats.losses;
+      document.getElementById('ties-count').textContent = stats.ties;
+    }
+
+    // Initialize
+    document.getElementById('current-mode').textContent = 'Current: RANDOM';
+
+    // Chat logic
+    const chatHistory = [];
+    let lastGameKey = null; // Track last game to avoid duplicate taunts
+    const messagesDiv = document.getElementById('chat-messages');
+    const tempSlider = document.getElementById('temp');
+    const tempVal = document.getElementById('temp-val');
+    if (tempSlider) {
+      tempSlider.addEventListener('input', () => { tempVal.textContent = tempSlider.value; });
+    }
+
+    function renderChat() {
+      if (!messagesDiv) return;
+      messagesDiv.innerHTML = chatHistory.map(m => `<div class="message ${m.role}">${m.content}</div>`).join('');
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    async function sendChat() {
+      const inputEl = document.getElementById('chat-input');
+      if (!inputEl) return;
+      const message = inputEl.value.trim();
+      if (!message) return;
+      chatHistory.push({ role: 'user', content: message });
+      renderChat();
+      inputEl.value = '';
+
+      try {
+        const payload = {
+          message,
+          history: chatHistory,
+          temperature: parseFloat(document.getElementById('temp').value || '0.7'),
+          top_p: 0.9,
+          max_new_tokens: parseInt(document.getElementById('max-tokens').value || '128', 10),
+          repetition_penalty: 1.1,
+          preset: document.getElementById('preset') ? (document.getElementById('preset').value || null) : null,
+          top_k: parseInt(document.getElementById('top-k').value || '50', 10),
+          stop: (document.getElementById('stop').value || '').split(',').map(s => s.trim()).filter(Boolean),
+          system: (document.getElementById('system-input').value && document.getElementById('system-input').value.trim() !== '') ? document.getElementById('system-input').value : null
+        };
+        if (document.getElementById('streaming').checked) {
+          // Stream using fetch reader
+          const res = await fetch('/api/chat-stream', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder('utf-8');
+          let assistantMsg = '';
+          chatHistory.push({ role: 'assistant', content: '' });
+          renderChat();
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            const chunk = decoder.decode(value);
+            assistantMsg += chunk;
+            chatHistory[chatHistory.length - 1].content = extractAssistantContent(assistantMsg);
+            renderChat();
+          }
+        } else {
+          const res = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          if (res.ok) {
+            chatHistory.push({ role: 'assistant', content: trimToSentences(data.reply, 2) });
+          } else {
+            chatHistory.push({ role: 'assistant', content: `Error: ${data.error}` });
+          }
+          renderChat();
+        }
+      } catch (err) {
+        chatHistory.push({ role: 'assistant', content: `Error: ${err.message}` });
+        renderChat();
+      }
+    }
+
+    // Limit to N sentences (default 2)
+    function trimToSentences(str, n = 2) {
+      const s = str.trim();
+      if (!s) return s;
+      let count = 0;
+      let endIdx = s.length;
+      for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        if (ch === '.' || ch === '!' || ch === '?') {
+          count++;
+          if (count >= n) { endIdx = i + 1; break; }
+        }
+      }
+      return s.slice(0, endIdx).trim();
+    }
+
+    // Keep only the assistant content when streaming, hide prompt markers; then trim to 2 sentences
+    function extractAssistantContent(text) {
+      const markers = ['Assistant:', 'assistant:', 'ASSISTANT:'];
+      let pos = -1; let mk = '';
+      for (const m of markers) {
+        const i = text.lastIndexOf(m);
+        if (i !== -1 && i >= pos) { pos = i; mk = m; }
+      }
+      if (pos === -1) {
+        const cleaned = text.replace(/^(\s*(System:|User:)\s*)+/,'').replace(/<\|endoftext\|>/g,'').trim();
+        return trimToSentences(cleaned, 2);
+      }
+      let content = text.slice(pos + mk.length);
+      content = content.replace(/\s*(System:|User:)\s*.*$/,'').replace(/<\|endoftext\|>/g,'').trim();
+      return trimToSentences(content, 2);
+    }
+
+    // Auto-taunt helper: sends a playful LLM reply based on the last round
+    async function tauntLLMAfterRound(userChoice, aiChoice, result) {
+      try {
+        const outcome = result === 'user' ? 'You win' : (result === 'ai' ? 'AI wins' : 'Tie');
+        const message = `Taunt me about that round. I played ${userChoice}, you played ${aiChoice}. Result: ${outcome}. Keep your response to exactly 2-3 sentences—make it short, playful, and witty. No profanity.`;
+
+        const payload = {
+          message,
+          history: chatHistory,
+          temperature: parseFloat(document.getElementById('temp').value || '0.7'),
+          top_p: 0.9,
+          max_new_tokens: parseInt(document.getElementById('max-tokens').value || '128', 10),
+          repetition_penalty: 1.1,
+          preset: document.getElementById('preset') ? (document.getElementById('preset').value || null) : null,
+          top_k: parseInt(document.getElementById('top-k').value || '50', 10),
+          stop: (document.getElementById('stop').value || '').split(',').map(s => s.trim()).filter(Boolean),
+          system: (document.getElementById('system-input').value && document.getElementById('system-input').value.trim() !== '') ? document.getElementById('system-input').value : null
+        };
+
+        if (document.getElementById('streaming').checked) {
+          const res = await fetch('/api/chat-stream', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder('utf-8');
+          let assistantMsg = '';
+          chatHistory.push({ role: 'assistant', content: '' });
+          renderChat();
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            const chunk = decoder.decode(value);
+              assistantMsg += chunk;
+              chatHistory[chatHistory.length - 1].content = extractAssistantContent(assistantMsg);
+            renderChat();
+          }
+        } else {
+          const res = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          if (res.ok) {
+            chatHistory.push({ role: 'assistant', content: trimToSentences(data.reply, 2) });
+          } else {
+            chatHistory.push({ role: 'assistant', content: `Error: ${data.error}` });
+          }
+          renderChat();
+        }
+      } catch (err) {
+        chatHistory.push({ role: 'assistant', content: `Error: ${err.message}` });
+        renderChat();
+      }
+    }
+
+    async function loadSystemPrompt() {
+      try {
+        const res = await fetch('/api/system-prompt');
+        const data = await res.json();
+        document.getElementById('system-input').value = data.system_prompt;
+      } catch (err) {
+        console.error('Failed to load system prompt:', err);
+      }
+    }
+
+    async function saveSystemPrompt() {
+      const sysText = document.getElementById('system-input').value;
+      if (!sysText.trim()) return;
+      try {
+        const res = await fetch('/api/system-prompt', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ system_prompt: sysText })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          alert('System prompt saved!');
+        } else {
+          alert('Error: ' + data.error);
+        }
+      } catch (err) {
+        alert('Error saving: ' + err.message);
+      }
+    }
+
+    // Load system prompt on page load
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSystemPrompt();
+    });
+  </script>
+</body>
+</html>

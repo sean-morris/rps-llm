@@ -1,0 +1,19 @@
+name: smollm
+channels:
+  - pytorch
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.10
+  - pytorch>=2.1
+  - torchvision
+  - torchaudio
+  - transformers>=4.39
+  - accelerate
+  - "numpy<2"
+  - pip
+  - pip:
+      - bitsandbytes
+      - fastapi
+      - uvicorn[standard]
+      - python-multipart
